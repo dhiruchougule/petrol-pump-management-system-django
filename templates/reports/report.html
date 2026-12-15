@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load pump_extras %}
+{% block title %}{{ data.title }}{% endblock %}
+{% block crumb %}Reports / {{ data.title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ data.title }}</h1><p>{{ data.description }}</p></div>
+  <div class="d-flex gap-2 no-print">
+    <a class="btn btn-ghost" href="{% url 'reports_index' %}"><i class="bi bi-grid me-1"></i>All reports</a>
+    <a class="btn btn-ghost" href="?from={{ d_from|date:'Y-m-d' }}&to={{ d_to|date:'Y-m-d' }}&branch={{ branch.pk|default:'' }}&export=csv"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+    <button class="btn btn-ghost" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button></div></div>
+
+<form method="get" class="card-x p-3 mb-3 d-flex flex-wrap gap-3 align-items-end no-print">
+  <div><label class="form-label">From</label><input type="date" name="from" value="{{ d_from|date:'Y-m-d' }}" class="form-control"></div>
+  <div><label class="form-label">To</label><input type="date" name="to" value="{{ d_to|date:'Y-m-d' }}" class="form-control"></div>
+  {% if branches.count > 1 %}<div><label class="form-label">Branch</label>
+    <select name="branch" class="form-select"><option value="">All branches</option>
+      {% for b in branches %}<option value="{{ b.pk }}" {% if branch and branch.pk == b.pk %}selected{% endif %}>{{ b.branch_name }}</option>{% endfor %}</select></div>{% endif %}
+  <button class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Run report</button>
+</form>
+
+<div class="row g-3 mb-3">
+  {% for label, value, kind in data.summary %}
+  <div class="col-6 col-lg-3 col-xl-2"><div class="kpi-inline h-100"><div class="k">{{ label }}</div>
+    <div class="v">{% if kind == "money" %}{{ value|money:0 }}{% elif kind == "qty" %}{{ value|num:0 }}{% elif kind == "pct1" %}{{ value|floatformat:1 }}%{% else %}{{ value }}{% endif %}</div></div></div>
+  {% endfor %}
+</div>
+
+{% if data.rows %}
+<div class="card-x mb-3"><div class="card-head"><h5>Chart</h5></div><div class="card-body-x"><div class="chart-box"><canvas id="reportChart"></canvas></div></div></div>
+{% endif %}
+
+<div class="card-x"><div class="table-wrap"><table class="table table-hover">
+  <thead><tr>{% for label, key, kind in data.columns %}<th {% if kind == 'money' or kind == 'qty' or kind == 'int' or kind == 'pct1' %}class="text-end"{% endif %}>{{ label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in data.rows %}<tr>
+    {% for label, key, kind in data.columns %}
+      <td {% if kind == 'money' or kind == 'qty' or kind == 'int' or kind == 'pct1' %}class="text-end"{% endif %}>
+        {% with v=row|getitem:key %}{% if kind == "money" %}<span {% if v < 0 %}class="text-danger"{% endif %}>{{ v|money }}</span>{% elif kind == "qty" %}{{ v|num }}{% elif kind == "pct1" %}{{ v|floatformat:1 }}%{% elif kind == "date" %}{{ v|date:"d M Y" }}{% elif kind == "badge" %}<span class="badge-soft {{ v|badge }}">{{ v }}</span>{% else %}{{ v }}{% endif %}{% endwith %}
+      </td>
+    {% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ data.columns|length }}"><div class="empty-state"><i class="bi bi-bar-chart"></i>No data for this period. Try widening the dates.</div></td></tr>{% endfor %}
+  </tbody></table></div></div>
+{{ data.chart|json_script:"report-chart" }}
+{% endblock %}
+{% block scripts %}
+<script>
+  const el = document.getElementById("report-chart");
+  if (el && document.getElementById("reportChart")) { const c = JSON.parse(el.textContent);
+    PumpCharts.make("reportChart", c.type, c.labels, c.datasets, { plain: {{ plain|yesno:"true,false" }} }); }
+</script>
+{% endblock %}

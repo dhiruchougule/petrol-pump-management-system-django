@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{% if obj %}Edit{% else %}Add{% endif %} {{ spec.title }}{% endblock %}
+{% block crumb %}{{ spec.plural }} / {% if obj %}Edit{% else %}New{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if obj %}Edit {{ spec.title|lower }}{% else %}Add {{ spec.title|lower }}{% endif %}</h1>
+  <p>{% if obj %}{{ obj }}{% else %}Fill in the details below.{% endif %}</p></div></div>
+<div class="card-x" style="max-width:860px"><div class="card-body-x pt-4">
+  <form method="post" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      {% for field in form %}<div class="col-md-6 {% if field.name == 'description' or field.name == 'address' %}col-md-12{% endif %}">{% include "partials/field.html" %}</div>{% endfor %}
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save</button>
+      <a class="btn btn-ghost" href="{% if obj %}{% url 'crud_detail' spec.key obj.pk %}{% else %}{% url 'crud_list' spec.key %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

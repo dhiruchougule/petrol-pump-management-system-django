@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load pump_extras %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Welcome back, {{ request.user.username|title }}</h1>
+    <p>{% if my_employee %}{{ my_employee.branch }} · {% endif %}{{ role_label }} · showing figures up to <strong class="text-white">{{ ref_label }}</strong></p></div>
+  <a href="{% url 'sale_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>New sale</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-sm-6 col-xl-4 col-xxl-2"><div class="card-x stat-card t-blue">
+    <div class="d-flex justify-content-between"><div><div class="label">Total revenue</div><div class="value">{{ total_rev|money:0 }}</div><div class="sub">All recorded sales</div></div><div class="icon"><i class="bi bi-cash-coin"></i></div></div></div></div>
+  <div class="col-sm-6 col-xl-4 col-xxl-2"><div class="card-x stat-card t-green">
+    <div class="d-flex justify-content-between"><div><div class="label">Daily sales</div><div class="value">{{ day.t|money:0 }}</div><div class="sub">{{ day.n }} transaction{{ day.n|pluralize }} · {{ ref_label }}</div></div><div class="icon"><i class="bi bi-calendar-check"></i></div></div></div></div>
+  <div class="col-sm-6 col-xl-4 col-xxl-2"><div class="card-x stat-card t-violet">
+    <div class="d-flex justify-content-between"><div><div class="label">Monthly sales</div><div class="value">{{ month_total|money:0 }}</div><div class="sub">Month of selected day</div></div><div class="icon"><i class="bi bi-graph-up-arrow"></i></div></div></div></div>
+  <div class="col-sm-6 col-xl-4 col-xxl-2"><div class="card-x stat-card t-cyan">
+    <div class="d-flex justify-content-between"><div><div class="label">Fuel in stock</div><div class="value">{{ total_stock|num:0 }} <small class="fs-6 text-muted">L</small></div><div class="sub">Across {{ stock_by_fuel|length }} fuel type{{ stock_by_fuel|length|pluralize }}</div></div><div class="icon"><i class="bi bi-fuel-pump"></i></div></div></div></div>
+  <div class="col-sm-6 col-xl-4 col-xxl-2"><div class="card-x stat-card t-amber">
+    <div class="d-flex justify-content-between"><div><div class="label">Employees</div><div class="value">{{ employees }}</div><div class="sub">{{ branch_count }} branch{{ branch_count|pluralize:",es" }}</div></div><div class="icon"><i class="bi bi-person-badge"></i></div></div></div></div>
+  <div class="col-sm-6 col-xl-4 col-xxl-2"><div class="card-x stat-card {% if low %}t-red{% else %}t-green{% endif %}">
+    <div class="d-flex justify-content-between"><div><div class="label">Low-stock alerts</div><div class="value">{{ low|length }}</div><div class="sub">{% if low %}Tanks need refilling{% else %}All tanks healthy{% endif %}</div></div><div class="icon"><i class="bi bi-exclamation-triangle"></i></div></div></div></div>
+</div>
+
+{% if finance %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="kpi-inline"><div class="k">Fuel purchases this month</div><div class="v">{{ purchases_month|money:0 }}</div></div></div>
+  <div class="col-md-4"><div class="kpi-inline"><div class="k">Expenses + maintenance this month</div><div class="v">{{ exp_month|money:0 }}</div></div></div>
+  <div class="col-md-4"><div class="kpi-inline"><div class="k">Sales − purchases − costs (month)</div><div class="v {% if net_month < 0 %}text-warning{% else %}text-success{% endif %}">{{ net_month|money:0 }}</div></div></div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card-x h-100"><div class="card-head"><h5>Revenue trend <small class="text-muted fw-normal">· last 14 days</small></h5></div>
+    <div class="card-body-x"><div class="chart-box"><canvas id="trendChart"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card-x h-100"><div class="card-head"><h5>Payment methods</h5></div>
+    <div class="card-body-x"><div class="chart-box"><canvas id="payChart"></canvas></div></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card-x h-100"><div class="card-head"><h5>Branch performance</h5></div>
+    <div class="card-body-x">
+      {% for p in perf %}
+        <div class="mb-3"><div class="d-flex justify-content-between"><span class="fw-semibold">{{ p.name }}</span><span>{{ p.revenue|money:0 }} <small class="text-muted">· {{ p.sales }} sale{{ p.sales|pluralize }}</small></span></div>
+          <div class="mini-bar mt-1"><span style="width:{{ p.bar }}%"></span></div></div>
+      {% empty %}<div class="empty-state">No branch data.</div>{% endfor %}
+    </div></div></div>
+  <div class="col-lg-6"><div class="card-x h-100"><div class="card-head"><h5>Fuel stock by type</h5></div>
+    <div class="card-body-x">
+      {% for s in stock_by_fuel %}
+        <div class="mb-3"><div class="d-flex justify-content-between"><span class="fw-semibold">{{ s.name }}</span><span>{{ s.stock|num:0 }} / {{ s.capacity|num:0 }} L <small class="text-muted">· {{ s.pct }}%</small></span></div>
+          <div class="progress mt-1"><div class="progress-bar {{ s.pct|pct_level }}" style="width:{{ s.pct }}%"></div></div></div>
+      {% empty %}<div class="empty-state">No tanks.</div>{% endfor %}
+    </div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8"><div class="card-x h-100">
+    <div class="card-head"><h5>Recent transactions</h5><a href="{% url 'crud_list' 'sales' %}" class="small">View all →</a></div>
+    <div class="table-wrap"><table class="table table-hover">
+      <thead><tr><th>Sale</th><th>Date</th><th>Branch</th><th>Pump</th><th>Customer</th><th>Payment</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>{% for s in recent %}<tr>
+        <td><a class="row-link" href="{% url 'crud_detail' 'sales' s.pk %}">#{{ s.pk }}</a></td><td>{{ s.sale_date|date:"d M, H:i" }}</td>
+        <td>{{ s.branch }}</td><td>{{ s.pump }}</td><td>{{ s.customer|default:"Walk-in" }}</td>
+        <td>{% with p=s.payments.all.0 %}{% if p %}<span class="badge-soft {{ p.payment_method|badge }}">{{ p.payment_method }}</span>{% endif %}{% endwith %}</td>
+        <td class="text-end fw-semibold">{{ s.total_amount|money }}</td></tr>
+      {% empty %}<tr><td colspan="7"><div class="empty-state"><i class="bi bi-receipt"></i>No transactions yet.</div></td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+  <div class="col-xl-4"><div class="card-x h-100"><div class="card-head"><h5>Low-stock alerts</h5></div>
+    <div class="card-body-x">
+      {% for t in low %}
+        <div class="alert-item"><span class="badge-soft {{ t.stock_level|level_class }}">{{ t.stock_level|title }}</span>
+          <div class="flex-grow-1"><div class="fw-semibold">{{ t.branch }} · {{ t.tank_number }}</div><div class="text-muted small">{{ t.fuel_type }} · {{ t.stock|num:0 }} L left</div>
+          <div class="progress mt-1" style="height:5px"><div class="progress-bar {{ t.percent_full|pct_level }}" style="width:{{ t.percent_full }}%"></div></div></div>
+          <strong>{{ t.percent_full }}%</strong></div>
+      {% empty %}<div class="empty-state"><i class="bi bi-check2-circle text-success"></i>All tanks are above 25% capacity.</div>{% endfor %}
+    </div></div></div>
+</div>
+
+{{ chart|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+  const D = JSON.parse(document.getElementById("chart-data").textContent);
+  PumpCharts.make("trendChart", "line", D.trend.labels, [{ label: "Revenue", data: D.trend.values }]);
+  PumpCharts.make("payChart", "doughnut", D.payments.labels, [{ label: "Collected", data: D.payments.values }]);
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% load static %}<!doctype html>
+<html lang="en" data-bs-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · PetroPulse</title>
+<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}"><link rel="stylesheet" href="{% static 'css/theme.css' %}"></head>
+<body><div class="login-wrap"><div class="card-x login-card">
+  <div class="text-center mb-4"><span class="brand-logo mx-auto mb-3" style="width:56px;height:56px;font-size:1.7rem"><i class="bi bi-fuel-pump-fill"></i></span>
+    <h3 class="mb-1">PetroPulse</h3><div class="text-muted">Petrol Pump Management System</div></div>
+  <form method="post" novalidate>{% csrf_token %}
+    {% if form.errors %}<div class="alert alert-danger py-2"><i class="bi bi-exclamation-octagon me-1"></i>Incorrect username or password.</div>{% endif %}
+    <div class="mb-3"><label class="form-label" for="id_username">Username</label>
+      <div class="input-search"><i class="bi bi-person"></i><input class="form-control" id="id_username" name="username" autofocus autocomplete="username" required></div></div>
+    <div class="mb-4"><label class="form-label" for="id_password">Password</label>
+      <div class="input-search"><i class="bi bi-lock"></i><input type="password" class="form-control" id="id_password" name="password" autocomplete="current-password" required></div></div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-primary w-100 py-2">Sign in <i class="bi bi-arrow-right ms-1"></i></button>
+  </form>
+  <div class="text-center text-muted small mt-4">Admin · Manager · Cashier · Fuel Attendant</div>
+</div></div></body></html>

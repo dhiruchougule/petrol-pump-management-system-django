@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<div class="card-x empty-state mx-auto" style="max-width:560px">
+  <i class="bi bi-shield-lock"></i>
+  <h3 class="text-white">Access denied</h3>
+  <p>Your role (<strong>{{ role_label }}</strong>) does not have permission to open this page.</p>
+  <a class="btn btn-primary" href="{% url 'dashboard' %}">Back to dashboard</a>
+</div>
+{% endblock %}

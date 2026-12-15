@@ -1,0 +1,11 @@
+{% load pump_extras %}{% if cell.value is None or cell.value == "" %}<span class="text-muted">—</span>
+{% elif cell.kind == "money" %}{{ cell.value|money }}
+{% elif cell.kind == "qty" %}{{ cell.value|num }}
+{% elif cell.kind == "int" %}{{ cell.value }}
+{% elif cell.kind == "pct1" %}{{ cell.value|floatformat:1 }}%
+{% elif cell.kind == "date" %}{{ cell.value|date:"d M Y" }}
+{% elif cell.kind == "datetime" %}{{ cell.value|date:"d M Y, H:i" }}
+{% elif cell.kind == "time" %}{{ cell.value|time:"H:i" }}
+{% elif cell.kind == "badge" %}<span class="badge-soft {{ cell.value|badge }}">{{ cell.value }}</span>
+{% elif cell.kind == "pct" %}<div class="pct-cell"><div class="progress"><div class="progress-bar {{ cell.value|pct_level }}" style="width: {{ cell.value|floatformat:0 }}%"></div></div><small>{{ cell.value|floatformat:1 }}% full</small></div>
+{% else %}{{ cell.value }}{% endif %}

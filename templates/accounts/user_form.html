@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{% if obj %}Edit user{% else %}Add user{% endif %}{% endblock %}
+{% block crumb %}Administration / {% if obj %}Edit{% else %}New{% endif %} user{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if obj %}Edit {{ obj.username }}{% else %}Add user{% endif %}</h1></div></div>
+<div class="card-x" style="max-width:760px"><div class="card-body-x pt-4"><form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-md-6">{% with field=form.username %}{% include "partials/field.html" %}{% endwith %}</div>
+    <div class="col-md-6">{% with field=form.role %}{% include "partials/field.html" %}{% endwith %}</div>
+    <div class="col-12">{% with field=form.employee %}{% include "partials/field.html" %}{% endwith %}</div>
+    <div class="col-md-6">{% with field=form.password %}{% include "partials/field.html" %}{% endwith %}</div>
+    <div class="col-md-6 d-flex align-items-end"><div class="form-check form-switch">{{ form.is_active }} <label class="form-check-label" for="id_is_active">{{ form.is_active.label }}</label></div></div>
+  </div>
+  <div class="d-flex gap-2 mt-4"><button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save</button><a class="btn btn-ghost" href="{% url 'user_list' %}">Cancel</a></div>
+</form></div></div>
+{% endblock %}

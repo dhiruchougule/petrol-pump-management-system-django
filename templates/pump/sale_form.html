@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load pump_extras %}
+{% block title %}New Sale{% endblock %}
+{% block crumb %}Sales / New sale{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1><i class="bi bi-plus-circle text-primary me-2"></i>Record a fuel sale</h1>
+  <p>Fuel type and price come from the pump you pick · tank stock is reduced automatically</p></div></div>
+<form method="post" novalidate>{% csrf_token %}
+<div class="row g-4">
+  <div class="col-lg-8"><div class="card-x"><div class="card-body-x pt-4">
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      <div class="col-md-6">{% with field=form.branch %}{% include "partials/field.html" %}{% endwith %}</div>
+      <div class="col-md-6">{% with field=form.pump %}{% include "partials/field.html" %}{% endwith %}</div>
+      <div class="col-md-6">{% with field=form.quantity %}{% include "partials/field.html" %}{% endwith %}</div>
+      <div class="col-md-6">{% with field=form.payment_method %}{% include "partials/field.html" %}{% endwith %}</div>
+      <div class="col-md-6">{% with field=form.customer %}{% include "partials/field.html" %}{% endwith %}</div>
+      <div class="col-md-6">{% with field=form.employee %}{% include "partials/field.html" %}{% endwith %}</div>
+      <div class="col-12">{% with field=form.transaction_reference %}{% include "partials/field.html" %}{% endwith %}</div>
+    </div>
+  </div></div></div>
+  <div class="col-lg-4">
+    <div class="sale-summary">
+      <div class="text-muted small text-uppercase" style="letter-spacing:.08em">Bill summary</div>
+      <div class="d-flex justify-content-between mt-3"><span class="text-muted">Fuel</span><strong id="s-fuel">—</strong></div>
+      <div class="d-flex justify-content-between mt-2"><span class="text-muted">Rate</span><strong id="s-rate">—</strong></div>
+      <div class="d-flex justify-content-between mt-2"><span class="text-muted">Available in tank</span><strong id="s-stock">—</strong></div>
+      <hr style="border-color:#2a4274">
+      <div class="text-muted small">Total payable</div><div class="total" id="s-total">₹0.00</div>
+      <div id="s-warn" class="text-warning small mt-2" hidden></div>
+      <button class="btn btn-primary w-100 mt-3 py-2"><i class="bi bi-check2-circle me-1"></i>Complete sale</button>
+    </div>
+  </div>
+</div>
+</form>
+{{ pump_data|json_script:"pump-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const pumps = JSON.parse(document.getElementById("pump-data").textContent);
+  const $ = id => document.getElementById(id);
+  const branch = $("id_branch"), pump = $("id_pump"), qty = $("id_quantity");
+  const all = Array.from(pump.options).filter(o => o.value);
+  const fmt = n => "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function filterPumps() {
+    const keep = pump.value;
+    pump.innerHTML = ""; pump.appendChild(new Option("Select pump", ""));
+    all.forEach(o => { const p = pumps[o.value]; if (p && (!branch.value || String(p.branch) === branch.value)) pump.appendChild(o); });
+    pump.value = Array.from(pump.options).some(o => o.value === keep) ? keep : "";
+    update();
+  }
+  function update() {
+    const p = pumps[pump.value]; const q = parseFloat(qty.value) || 0; const w = $("s-warn");
+    $("s-fuel").textContent = p ? p.fuel : "—";
+    $("s-rate").textContent = p && p.price ? fmt(p.price) + " / unit" : "—";
+    $("s-stock").textContent = p ? Number(p.stock).toLocaleString("en-IN") + " L" : "—";
+    $("s-total").textContent = fmt(p && p.price ? q * parseFloat(p.price) : 0);
+    w.hidden = true;
+    if (p && p.status !== "Active") { w.hidden = false; w.textContent = "Pump is " + p.status + "."; }
+    else if (p && q > parseFloat(p.stock)) { w.hidden = false; w.textContent = "Quantity exceeds the stock in the tank."; }
+    else if (p && !p.price) { w.hidden = false; w.textContent = "No price set for this fuel — add one under Fuel Prices."; }
+  }
+  branch.addEventListener("change", filterPumps); pump.addEventListener("change", update); qty.addEventListener("input", update);
+  filterPumps();
+})();
+</script>
+{% endblock %}

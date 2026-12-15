@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}New Purchase{% endblock %}
+{% block crumb %}Purchases / New purchase{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1><i class="bi bi-truck text-primary me-2"></i>Record a fuel purchase</h1>
+  <p>Enter the supplier invoice · tank stock increases automatically when you save</p></div></div>
+<form method="post" novalidate>{% csrf_token %}
+<div class="card-x mb-4"><div class="card-head"><h5>Invoice</h5></div><div class="card-body-x">
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-md-4">{% with field=form.branch %}{% include "partials/field.html" %}{% endwith %}</div>
+    <div class="col-md-4">{% with field=form.supplier %}{% include "partials/field.html" %}{% endwith %}</div>
+    <div class="col-md-4">{% with field=form.invoice_number %}{% include "partials/field.html" %}{% endwith %}</div>
+    <div class="col-md-4">{% with field=form.purchase_date %}{% include "partials/field.html" %}{% endwith %}</div>
+    <div class="col-md-4">{% with field=form.employee %}{% include "partials/field.html" %}{% endwith %}</div>
+  </div>
+</div></div>
+
+<div class="card-x mb-4"><div class="card-head"><h5>Fuel lines</h5><span class="text-muted small">Use as many lines as needed — empty lines are ignored</span></div>
+  <div class="card-body-x">
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th style="width:40%">Tank</th><th>Quantity (L)</th><th>Rate</th><th class="text-end">Line total</th></tr></thead>
+    <tbody>
+    {% for lf in formset %}
+      <tr class="line-row">
+        <td>{{ lf.tank }}{% for e in lf.tank.errors %}<div class="invalid-msg">{{ e }}</div>{% endfor %}{% for e in lf.non_field_errors %}<div class="invalid-msg">{{ e }}</div>{% endfor %}</td>
+        <td>{{ lf.quantity }}{% for e in lf.quantity.errors %}<div class="invalid-msg">{{ e }}</div>{% endfor %}</td>
+        <td>{{ lf.unit_price }}{% for e in lf.unit_price.errors %}<div class="invalid-msg">{{ e }}</div>{% endfor %}</td>
+        <td class="text-end fw-semibold line-total">₹0.00</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="3" class="text-end text-muted">Invoice total</td><td class="text-end fs-5 fw-bold" id="grand">₹0.00</td></tr></tfoot>
+  </table></div>
+</div></div>
+<div class="d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Save purchase</button>
+  <a class="btn btn-ghost" href="{% url 'crud_list' 'purchases' %}">Cancel</a></div>
+</form>
+{{ tank_data|json_script:"tank-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const tanks = JSON.parse(document.getElementById("tank-data").textContent);
+  const branch = document.getElementById("id_branch");
+  const fmt = n => "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rows = Array.from(document.querySelectorAll(".line-row"));
+  const selects = rows.map(r => r.querySelector("select"));
+  const originals = selects.map(s => Array.from(s.options).filter(o => o.value));
+  selects.forEach(s => Array.from(s.options).forEach(o => { if (o.value && tanks[o.value]) o.textContent = tanks[o.value].label; }));
+
+  function filterTanks() {
+    selects.forEach((s, i) => {
+      const keep = s.value; s.innerHTML = ""; s.appendChild(new Option("— tank —", ""));
+      originals[i].forEach(o => { const t = tanks[o.value]; if (t && (!branch.value || String(t.branch) === branch.value)) s.appendChild(o); });
+      s.value = Array.from(s.options).some(o => o.value === keep) ? keep : "";
+    });
+  }
+  function totals() {
+    let g = 0;
+    rows.forEach(r => { const i = r.querySelectorAll("input"); const t = (parseFloat(i[0].value) || 0) * (parseFloat(i[1].value) || 0);
+      r.querySelector(".line-total").textContent = fmt(t); g += t; });
+    document.getElementById("grand").textContent = fmt(g);
+  }
+  branch.addEventListener("change", filterTanks);
+  rows.forEach(r => r.querySelectorAll("input").forEach(i => i.addEventListener("input", totals)));
+  filterTanks(); totals();
+})();
+</script>
+{% endblock %}

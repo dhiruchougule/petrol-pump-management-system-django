@@ -1,0 +1,71 @@
+{% load static %}<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · PetroPulse</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <aside class="sidebar">
+    <a href="{% url 'dashboard' %}" class="brand text-decoration-none">
+      <span class="brand-logo"><i class="bi bi-fuel-pump-fill"></i></span>
+      <span class="brand-name text-white">PetroPulse<small>PUMP MANAGEMENT</small></span>
+    </a>
+    <nav class="nav-scroll">
+      {% for section in nav_sections %}
+        <div class="nav-title">{{ section.title }}</div>
+        {% for item in section.items %}
+          <a class="nav-link-x {% if item.active %}active{% endif %}" href="{{ item.href }}">
+            <i class="bi {{ item.icon }}"></i><span>{{ item.label }}</span>
+          </a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+  </aside>
+  <div class="sidebar-backdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost d-lg-none" data-sidebar-toggle aria-label="Menu"><i class="bi bi-list fs-5"></i></button>
+      <div class="d-none d-sm-block">
+        <div class="fw-semibold">{% block crumb %}{% endblock %}</div>
+        <div class="page-crumb">{% now "l, d F Y" %}</div>
+      </div>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        {% if my_employee %}<span class="d-none d-md-inline text-muted small"><i class="bi bi-geo-alt me-1"></i>{{ my_employee.branch }}</span>{% endif %}
+        <div class="user-chip">
+          <span class="avatar">{{ request.user.username|slice:":1"|upper }}</span>
+          <span class="d-none d-sm-block lh-sm pe-1">
+            <span class="d-block fw-semibold small">{{ request.user.username }}</span>
+            <span class="d-block text-muted" style="font-size:.7rem">{{ role_label }}</span>
+          </span>
+        </div>
+        <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
+          <button class="btn btn-ghost" title="Sign out"><i class="bi bi-box-arrow-right"></i></button>
+        </form>
+      </div>
+    </header>
+
+    <main class="content">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} auto-dismiss d-flex align-items-center gap-2" role="alert">
+          <i class="bi {% if message.tags == 'success' %}bi-check-circle-fill text-success{% elif message.tags == 'error' %}bi-exclamation-octagon-fill text-danger{% else %}bi-info-circle-fill{% endif %}"></i>
+          <div>{{ message }}</div>
+        </div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">PetroPulse · Petrol Pump Management System · Django + MySQL</footer>
+  </div>
+
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'vendor/chartjs/chart.umd.js' %}"></script>
+  <script src="{% static 'js/charts.js' %}"></script>
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
